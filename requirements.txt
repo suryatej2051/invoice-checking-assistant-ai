@@ -1,0 +1,10 @@
+google-genai==3.12.0
+pillow==13.0.0
+pydantic==2.14.4
+pymupdf==2.3
+pytesseract==0.3.13
+pytest==9.2.0
+python-dotenv==1.2.5
+rapidfuzz==4.0.1
+reportlab==5.2.0
+streamlit==1.69.0
