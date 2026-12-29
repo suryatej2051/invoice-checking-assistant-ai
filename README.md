@@ -1,4 +1,6 @@
-# Invoice Checking Assistant using AI: Gedda Surya Teja
+# Invoice Checking Assistant using AI
+
+**Author:** Gedda Surya Teja
 
 An AI-assisted invoice extraction and accounts payable triage prototype built for a city council finance team.
 
@@ -8,7 +10,7 @@ The application allows a clerk to upload supplier invoices in PDF or image forma
 
 ---
 
-## 1. The problem, in my words
+## 1. The Problem
 
 A city council's accounts payable team receives hundreds of supplier invoices every week in the form of digital PDFs and scanned documents.
 
@@ -20,13 +22,9 @@ I built this prototype to reduce manual data-entry effort and provide an additio
 
 The application does not make payment decisions automatically. It highlights potential problems and keeps the final decision with the human clerk.
 
----
-
-## 2. Questions I asked and questions I'd still ask
+## 2. Questions and Assumptions
 
 Before deploying this tool for a real council, I would clarify the following requirements with its finance and accounts payable teams.
-
-### Questions to confirm with the council
 
 | Area | Question to ask | Current assumption |
 |---|---|---|
@@ -35,50 +33,62 @@ Before deploying this tool for a real council, I would clarify the following req
 | Purchase orders | Must every invoice contain a valid PO number? | PO number is extracted when available; matching against an official PO system is not implemented. |
 | Missing information | Which fields are mandatory for approval? | Vendor name, invoice number, invoice date, grand total, and valid line-item information are required. |
 | Due dates | Can an invoice be payable immediately without a due date? | A missing due date is permitted; an invalid due date is flagged. |
-| Currency | Which currencies and exchange-rate rules are supported? | The invoice currency is extracted and retained. Currency conversion is not performed. |
+| Currency | Which currencies and exchange-rate rules are supported? | Invoice currency is extracted and retained. Currency conversion is not performed. |
 | Financial tolerance | What rounding differences are acceptable? | A configured arithmetic tolerance of 1.00 currency unit is currently used and must be confirmed by the council. |
 | Privacy | Can invoice text be processed by an external AI service? | Extracted text is sent to the Google Gemini API for structuring. Only synthetic data should be used in this public prototype. |
 | Approval authority | Who can approve invoices, and what amounts require escalation? | A clerk identifier is recorded, but production authentication and role-based permissions are not implemented. |
 | Credit notes | How should negative totals and credit notes be handled? | These require an agreed business rule before production use. |
 | Integration | Which finance or ERP system receives approved invoices? | The prototype provides invoice history and CSV export; direct ERP integration is not implemented. |
 
-The detailed questions and assumptions are documented in [`documentation/questions_and_assumptions.md`](documentation/questions_and_assumptions.md).
+The detailed questions and assumptions are documented in `documentation/questions_and_assumptions.md`.
 
----
-
-## 3. Assumptions I made
+## 3. Key Assumptions and Business Rules
 
 Since the council's complete business rules and internal systems were not provided, I made the following assumptions to build a working prototype.
 
-1. **Human approval is mandatory.** The application never automatically approves invoices or initiates payments.
+### Human approval is mandatory
 
-2. **Three triage statuses are used:**
-   - `READY FOR APPROVAL`: Mandatory information and deterministic checks have passed. A clerk must still approve it.
-   - `NEEDS REVIEW`: Required information is missing, dates or financial calculations are inconsistent, or extraction needs human verification.
-   - `LIKELY DUPLICATE`: A matching or suspiciously similar invoice has been detected.
+The application never automatically approves invoices or initiates payments.
 
-3. **Duplicate detection uses multiple signals.**
-   - Exact SHA-256 document hash.
-   - Normalized vendor name and invoice number.
-   - Vendor tax ID and normalized invoice number.
-   - Supporting vendor/tax ID, invoice date, and grand-total comparisons.
-   - RapidFuzz similarity checks for suspiciously similar records.
+### Three triage statuses
 
-   Similar amounts alone are never sufficient to identify a duplicate.
+- **READY FOR APPROVAL:** Mandatory information and deterministic checks have passed. A clerk must still approve it.
+- **NEEDS REVIEW:** Required information is missing, dates or financial calculations are inconsistent, or extraction needs human verification.
+- **LIKELY DUPLICATE:** A matching or suspiciously similar invoice has been detected.
 
-4. **Missing due dates are permitted.** A missing due date does not automatically trigger review. Missing mandatory fields and invalid date relationships do.
+### Duplicate detection
 
-5. **Financial verification is deterministic.** Python's `Decimal` is used for financial calculations instead of relying on AI-generated arithmetic. A configured tolerance of `Decimal("1.00")` is currently used; this is a prototype assumption, not an approved council accounting policy.
+The application uses multiple signals:
 
-6. **Human review is required for exceptions.** A typed reason is required for applicable review decisions. Duplicate and incorrect-total cases are protected by approval restrictions until the issue is resolved and rechecked.
+- Exact SHA-256 document hash.
+- Normalized vendor name and invoice number.
+- Vendor tax ID and normalized invoice number.
+- Supporting vendor/tax ID, invoice date, and grand-total comparisons.
+- RapidFuzz similarity checks for suspiciously similar records.
 
-7. **Prototype data is not production data.** Synthetic invoices are used for testing. The application does not include production authentication, supplier-register integration, or persistent cloud database infrastructure.
+Similar amounts alone are never sufficient to identify a duplicate.
 
----
+### Missing due dates
 
-## 4. What I built and how it works
+A missing due date is permitted and does not automatically trigger review. Missing mandatory fields and invalid date relationships are flagged.
 
-### Application features
+### Deterministic financial verification
+
+Python's `Decimal` is used for financial calculations instead of relying on AI-generated arithmetic.
+
+A configured tolerance of `Decimal("1.00")` is currently used. This is a prototype assumption, not an approved council accounting policy.
+
+### Human review for exceptions
+
+A typed reason is required for applicable review decisions. Duplicate and incorrect-total cases are protected by approval restrictions until the issue is resolved and rechecked.
+
+### Prototype data
+
+Synthetic invoices are used for testing. The application does not include production authentication, supplier-register integration, or persistent cloud database infrastructure.
+
+## 4. What I Built and How It Works
+
+### Application Features
 
 The application contains five main pages.
 
@@ -90,7 +100,7 @@ The application contains five main pages.
 | Invoice History | Allows clerks to review previously processed invoices. |
 | Audit History | Displays recorded invoice decisions and changes. |
 
-### Processing workflow
+### Processing Workflow
 
 1. A clerk uploads a PDF, JPG, JPEG, or PNG invoice.
 2. PyMuPDF extracts text from digital PDFs.
@@ -103,7 +113,7 @@ The application contains five main pages.
 9. The clerk can inspect and correct extracted information, re-run checks, and record an appropriate decision.
 10. Invoice information and decision history are stored in SQLite.
 
-### Architecture and technology stack
+### Architecture and Technology Stack
 
 | Component | Technology | Responsibility |
 |---|---|---|
@@ -117,10 +127,10 @@ The application contains five main pages.
 | Database | SQLite | Store invoices, line items, validation results, and audit records |
 | Testing | pytest, Streamlit AppTest | Automated functional and UI tests |
 
-### Project structure
+### Project Structure
 
 ```text
-invoice-triage/
+invoice-checking-assistant-ai/
 │
 ├── app.py
 ├── extract.py
@@ -131,13 +141,14 @@ invoice-triage/
 ├── make_samples.py
 │
 ├── samples/
-│   ├── 01_clean_invoice.pdf
+│   ├── 01_clean_digital.pdf
 │   ├── 02_scanned_invoice.png
 │   ├── 03_missing_due_date.pdf
 │   ├── 04_wrong_grand_total.pdf
 │   ├── 05_duplicate_invoice.pdf
 │   ├── 06_poor_quality_scan.jpg
-│   └── 07_varied_date_formats.pdf
+│   ├── 07_varied_date_formats.pdf
+│   └── expected.json
 │
 ├── tests/
 │   ├── test_app_smoke.py
@@ -151,6 +162,10 @@ invoice-triage/
 │   ├── questions_and_assumptions.md
 │   └── verification_log.md
 │
+├── .streamlit/
+│   ├── config.toml
+│   └── secrets.toml.example
+│
 ├── requirements.txt
 ├── packages.txt
 ├── .env.example
@@ -160,9 +175,7 @@ invoice-triage/
 └── DEPLOY.md
 ```
 
----
-
-## 5. How to run the application
+## 5. How to Run the Application
 
 ### Prerequisites
 
@@ -170,26 +183,24 @@ invoice-triage/
 - Google AI Studio API key for Gemini.
 - Tesseract OCR for scanned invoices and image processing.
 
-**Tesseract installation:**
+### Tesseract Installation
 
-- Windows: Install Tesseract using the [UB Mannheim installer](https://github.com/UB-Mannheim/tesseract/wiki).
-- macOS: `brew install tesseract`
-- Ubuntu/Debian: `sudo apt-get install tesseract-ocr`
+- **Windows:** Install Tesseract using the UB Mannheim installer.
+- **macOS:** `brew install tesseract`
+- **Ubuntu/Debian:** `sudo apt-get install tesseract-ocr`
 
 On Windows, ensure Tesseract is available through PATH or configure `TESSERACT_CMD` in the environment.
 
 The application can process digital PDFs without Tesseract. Scanned documents require OCR support.
 
-### Local setup
-
-Clone the repository:
+### Step 1: Clone the Repository
 
 ```bash
-git clone <YOUR_GITHUB_REPOSITORY_URL>
-cd invoice-triage
+git clone https://github.com/suryatej2051/invoice-checking-assistant-ai.git
+cd invoice-checking-assistant-ai
 ```
 
-Create a virtual environment:
+### Step 2: Create a Virtual Environment
 
 ```bash
 python -m venv .venv
@@ -201,40 +212,51 @@ Activate it on Windows PowerShell:
 .venv\Scripts\Activate.ps1
 ```
 
-Install dependencies:
+### Step 3: Install Dependencies
 
 ```bash
 pip install -r requirements.txt
 ```
 
-Configure environment variables:
+### Step 4: Configure Gemini API Key
+
+The application supports environment-based configuration.
+
+Create a local `.env` file from the example:
 
 ```powershell
 copy .env.example .env
 ```
 
-Add your Gemini API key to `.env`:
+Add your Gemini API key:
 
-```text
+```env
 GEMINI_API_KEY=your_api_key_here
 GEMINI_MODEL=gemini-2.5-flash
 ```
 
-Do not commit `.env` or expose your API key in the repository.
+Alternatively, configure Streamlit secrets in `.streamlit/secrets.toml`:
 
-Generate synthetic sample invoices:
+```toml
+GEMINI_API_KEY = "your_api_key_here"
+GEMINI_MODEL = "gemini-2.5-flash"
+```
+
+Use either supported configuration method. Do not commit `.env` or `.streamlit/secrets.toml`, and never expose your API key in the repository.
+
+### Step 5: Generate Synthetic Sample Invoices
 
 ```bash
 python make_samples.py
 ```
 
-Run the automated tests:
+### Step 6: Run Automated Tests
 
 ```bash
 pytest -v
 ```
 
-Launch the application:
+### Step 7: Launch the Application
 
 ```bash
 streamlit run app.py
@@ -242,24 +264,31 @@ streamlit run app.py
 
 The application will open locally in the browser, normally at:
 
-`http://localhost:8501`
+```text
+http://localhost:8501
+```
 
----
+## 6. Testing and Verification
 
-## 6. How I checked it works
+I used automated tests and synthetic invoice scenarios to verify extraction, validation, duplicate detection, database operations, and the user interface.
 
-I used automated tests and synthetic invoice scenarios to verify the extraction, validation, duplicate detection, database operations, and user interface.
+### Automated Test Results
 
-### Automated test results
+**Latest verified test run: 29 passed.**
 
-**Latest full test run: 29 passed.**
+Test environment:
+
+- Python 3.14.10
+- pytest
+- Streamlit AppTest
+- Tesseract OCR 5.5.0
 
 The tests cover:
 
 - Digital PDF text extraction.
 - Scanned PDF OCR processing and missing-Tesseract handling.
 - Image OCR handling.
-- Gemini structured-output handling, including mocked response and error cases.
+- Gemini structured-output handling, including mocked responses and error cases.
 - Pydantic and Decimal validation.
 - Multiple invoice date formats.
 - Missing mandatory fields and invalid dates.
@@ -278,11 +307,11 @@ Run the suite again with:
 pytest -v
 ```
 
-### Synthetic invoice verification
+### Synthetic Invoice Verification
 
 Seven synthetic scenarios are included.
 
-| Test invoice | Scenario | Expected application behaviour |
+| Test | Scenario | Expected application behaviour |
 |---|---|---|
 | 01 | Clean digital invoice | Ready for approval after all checks pass |
 | 02 | Scanned invoice | Extract using OCR; missing information requires human review |
@@ -292,17 +321,15 @@ Seven synthetic scenarios are included.
 | 06 | Poor-quality scan | Flag incomplete or unreliable extraction for human review |
 | 07 | Varied date formats | Test date parsing and flag invalid or inconsistent dates |
 
-The detailed verification evidence, including test observations and limitations, is recorded in [`documentation/verification_log.md`](documentation/verification_log.md).
+The detailed verification evidence, including test observations and limitations, is recorded in `documentation/verification_log.md`.
 
-### Important verification distinction
+### Important Verification Distinction
 
 The automated test suite includes mocked Gemini responses and controlled OCR test cases. Passing these tests does not mean every possible real-world invoice has been accurately extracted.
 
 Live extraction quality depends on document readability, OCR quality, Gemini API availability, and the invoice's layout. Human verification remains necessary.
 
----
-
-## 7. How I used AI tools
+## 7. How I Used AI Tools
 
 AI was used in two separate ways.
 
@@ -319,7 +346,7 @@ Gemini 2.5 Flash is used to structure invoice text into fields such as:
 
 The AI is used for information extraction, not as the authority for financial validation or approval.
 
-### Development assistance
+### Development Assistance
 
 I used an AI coding assistant during development to help structure the application, scaffold modules, generate synthetic invoice scenarios, and develop automated tests.
 
@@ -327,9 +354,7 @@ I reviewed the implementation, investigated test failures, corrected issues, and
 
 The final design keeps financial calculations, validation rules, duplicate checks, and approval restrictions in application code rather than trusting AI-generated conclusions.
 
----
-
-## 8. Known limitations
+## 8. Known Limitations
 
 This is a working prototype, not a production-ready council payment system.
 
@@ -343,24 +368,20 @@ This is a working prototype, not a production-ready council payment system.
 8. **Duplicate detection:** Fuzzy matching can identify suspicious records but cannot conclusively establish fraud or duplicate liability without human verification.
 9. **Accounting policy:** The current arithmetic tolerance and approval rules are prototype assumptions that require finance-team confirmation.
 
----
-
-## 9. What I would do next with more time
+## 9. Future Improvements
 
 If the council wanted to move beyond this prototype, I would prioritise:
 
-1. **Supplier and purchase-order integration:** Match invoices against approved suppliers and purchase orders before approval.
-2. **Production authentication:** Introduce council SSO, role-based access control, and approval permissions.
-3. **Persistent infrastructure:** Replace local SQLite with managed PostgreSQL and encrypted document storage.
-4. **Approval escalation:** Introduce finance-manager approval for invoices above council-defined thresholds.
-5. **Improved extraction:** Add confidence indicators, better OCR handling, and more robust support for varied invoice layouts.
-6. **ERP integration:** Connect approved invoice records to the council's existing finance system using its agreed API or import format.
-
----
+- **Supplier and purchase-order integration:** Match invoices against approved suppliers and purchase orders before approval.
+- **Production authentication:** Introduce council SSO, role-based access control, and approval permissions.
+- **Persistent infrastructure:** Replace local SQLite with managed PostgreSQL and encrypted document storage.
+- **Approval escalation:** Introduce finance-manager approval for invoices above council-defined thresholds.
+- **Improved extraction:** Add confidence indicators, better OCR handling, and more robust support for varied invoice layouts.
+- **ERP integration:** Connect approved invoice records to the council's existing finance system using its agreed API or import format.
 
 ## 10. Demo
 
-**Demo video:** [Add your 3–5 minute demo recording link here]
+**Demo video:** [https://drive.google.com/file/d/1gmgNox1ElavpdbF2itcXxfWKuwpoA5sP/view?usp=drivesdk]
 
 The walkthrough will demonstrate:
 
@@ -379,6 +400,7 @@ If a public deployment is available, its link can also be added here.
 
 **Project:** Invoice Checking Assistant using AI  
 **Author:** Gedda Surya Teja  
+**GitHub:** https://github.com/suryatej2051/invoice-checking-assistant-ai  
 **Technology:** Python, Streamlit, Gemini 2.5 Flash, PyMuPDF, Tesseract OCR, Pydantic, SQLite, RapidFuzz, pytest
 
-**This prototype supports invoice review and triage. It does not replace the council's financial controls, authorised approval process, or payment system.**
+This prototype supports invoice review and triage. It does not replace the council's financial controls, authorised approval process, or payment system.

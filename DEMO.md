@@ -1,40 +1,122 @@
-# Demo Script (3–5 Minutes): The Invoice That Almost Got Paid
+# Demo Script (3–5 Minutes): Invoice Checking Assistant
 
-**Target length:** ~4 minutes  
-**Setup before recording:**
-- Run `python make_samples.py` so `samples/` contains all 6 fictional invoices.
-- Start with a clean database (delete `invoice_triage.db` if needed) and `streamlit run app.py` open in your browser.
-- Have `GEMINI_API_KEY` configured in `.streamlit/secrets.toml` (or environment).
+**Target duration:** Approximately 4 minutes
+
+## Setup Before Recording
+
+1. Open the project folder in VS Code.
+2. Activate the existing Python virtual environment.
+3. Confirm that Tesseract OCR is installed.
+4. Ensure the Gemini API key is configured in `.streamlit/secrets.toml`.
+5. Start the application:
+
+```powershell
+.\.venv\Scripts\python.exe -m streamlit run app.py
+```
+
+6. Open the application in your browser.
+7. Use the synthetic sample invoices provided in the `samples/` folder.
+
+**Important:** Use a fresh database only if you want a clean demonstration. Back up any existing records before deleting a database file.
 
 ---
 
-## 0:00 – 0:40 | The Problem & Architecture
-- **Show:** `README.md` / `Upload` screen.
-- **Say:**
-  "A city council accounts team gets hundreds of supplier invoices every week as PDFs and scans. Staff retype them manually, math errors slip through, and last month an invoice was paid twice. I built a triage prototype using Streamlit, Gemini Flash via the `google-genai` SDK, Pydantic, deterministic Python validation rules, and SQLite. Crucially, the AI only transcribes what's printed—it never guesses missing numbers, never runs the math checks, and the app never auto-approves or pays an invoice."
+## 0:00–0:40 | Problem and Solution
 
-## 0:40 – 1:30 | Clean Invoice & Side-by-Side Review
-- **Action:** On **Upload**, select or upload `samples/01_clean.pdf` and click **Extract & Review Invoice**.
-- **Show:** The **Review** screen with the rendered PDF on the left and editable fields + line items on the right.
-- **Say:**
-  "Gemini Flash extracts the vendor, invoice number, dates, currency, line items, and totals into a strict Pydantic schema. Our deterministic rules check required fields, dates, line-item math, subtotal, grand total within a tolerance of 1, and duplicate history. Here everything passes, so the status banner shows **Ready to approve**. Even when clean, a clerk must still click **Approve**."
-- **Action:** Click **Approve**, then switch briefly to **History** to show record #1 saved.
+**Show:** Accounts Payable Dashboard.
 
-## 1:30 – 2:15 | Catching "The Invoice That Almost Got Paid" (Duplicate)
-- **Action:** Go back to **Upload**, load `samples/03_duplicate.pdf`, and click **Extract & Review Invoice**.
-- **Show:** Red **Likely duplicate** banner listing the matched invoice ID and rule.
-- **Say:**
-  "Now a supplier re-sends the same bill as a slightly re-formatted PDF with `inv 2026 01041` instead of `INV-2026-1041`. Even though the file hash is different and the casing, spaces, hyphens, and leading zeros changed, our normalization catches it immediately and flags **Likely duplicate**. If I click **Approve** without typing a reason, the app blocks it. I can **Reject** it straight into the audit log."
-- **Action:** Click **Approve** with empty note to show the validation guard, type `"Confirmed duplicate of INV-2026-1041"`, and click **Reject**.
+**Say:**
 
-## 2:15 – 3:15 | Wrong Total, Missing Fields & Live Re-check
-- **Action:** Upload `samples/02_wrong_total.pdf`.
-- **Show:** Amber **Needs review** banner showing the `TOTAL_MISMATCH` explanation (expected 540.00 vs printed 590.00).
-- **Say:**
-  "Here the supplier printed a total of £590 when subtotal £450 plus £90 VAT equals £540. The clerk sees the original invoice right beside the editable fields. Suppose the clerk verifies with the supplier or corrects a transcription typo—editing the field and clicking **Re-check** reruns all deterministic rules live. If a flagged invoice is ever approved, a typed reason is mandatory."
-- **Action:** Optionally show `05_rotated_blurry_scan.jpg` or `06_multipage.pdf` (showing multi-page PDF rendering on the left!).
+"Accounts payable teams receive invoices in different formats, including digital PDFs and scanned documents. Manually checking every invoice can lead to data-entry mistakes, incorrect totals, and duplicate payments.
 
-## 3:15 – 4:00 | History, Audit Diff & Limits
-- **Action:** Open **History**, expand a record with clerk edits, and click **Download History CSV**.
-- **Say:**
-  "Finally, **History** shows every reviewed invoice, its status, the clerk's decision and reason, and the exact field-level diff between what AI extracted and what the clerk saved, all exportable as CSV. Before wrapping up: this is a demo prototype using fictional data and local SQLite—on free hosting like Streamlit Cloud, SQLite resets on container restarts, so production would move to managed Postgres, encrypted file storage, and council PO/supplier matching. Thank you!"
+I developed an Invoice Checking Assistant using Python and Streamlit, with Gemini AI for information extraction, deterministic Python validation, duplicate detection, and SQLite for record management.
+
+The key idea is simple: AI extracts the information, Python verifies the calculations and business rules, the database maintains records, and a human makes the final decision. The application never automatically approves or pays invoices."
+
+---
+
+## 0:40–1:30 | Upload and Invoice Extraction
+
+**Action:**
+
+1. Open Upload Invoice.
+2. Select `01_clean_digital.pdf`.
+3. Start the invoice extraction and review process.
+
+**Show:** Extracted invoice information and validation results.
+
+**Say:**
+
+"Here I am uploading a sample digital invoice. The application extracts important information such as the vendor name, invoice number, dates, line items, and invoice totals.
+
+The extracted information is then checked using Python validation rules. These checks include mandatory fields, date consistency, line-item calculations, subtotal, tax, and grand-total verification.
+
+If all required checks pass, the invoice can be marked READY FOR APPROVAL. However, the final decision still belongs to the human reviewer."
+
+---
+
+## 1:30–2:15 | Duplicate Invoice Detection
+
+**Action:**
+
+1. Upload `05_duplicate_invoice.pdf`.
+2. Review the duplicate detection result.
+
+**Show:** Duplicate warning and the associated invoice information.
+
+**Say:**
+
+"Duplicate invoices are another important problem in accounts payable. A supplier might submit an invoice more than once, sometimes with a slightly different file format.
+
+The application checks file hashes, invoice identifiers, vendor information, and fuzzy matching rules to identify potential duplicates.
+
+When a possible duplicate is detected, the application flags it for human investigation instead of treating it as an automatically confirmed fraud case."
+
+---
+
+## 2:15–3:10 | Financial Validation and Human Review
+
+**Action:**
+
+1. Upload `04_wrong_grand_total.pdf`.
+2. Open the invoice review screen.
+3. Examine the validation results.
+
+**Show:** Financial discrepancy and review information.
+
+**Say:**
+
+"Now let's look at an invoice containing an incorrect grand total.
+
+The application independently calculates the expected financial values using Python's Decimal arithmetic and compares them with the extracted invoice values.
+
+If a discrepancy is detected, the invoice is flagged for review. The reviewer can examine the original document, inspect the extracted information, and take an appropriate decision.
+
+This separation between AI extraction and deterministic validation is important because an AI-generated result should not automatically be trusted for financial processing."
+
+---
+
+## 3:10–4:00 | Invoice History, Audit Trail, and Conclusion
+
+**Action:**
+
+1. Open Invoice History.
+2. Show previously processed invoices.
+3. Open Audit History.
+4. Demonstrate available review and audit information.
+
+**Say:**
+
+"The application also maintains invoice history and audit records. This helps the accounts team track previously processed invoices, validation outcomes, and human review decisions.
+
+The prototype uses SQLite for local data persistence. It demonstrates the core invoice-processing workflow, but production deployment would require additional infrastructure, authentication, secure persistent storage, and integration with supplier and purchase-order systems.
+
+The main objective of this project is to reduce manual invoice checking while maintaining financial validation, duplicate detection, transparency, and human control.
+
+Thank you."
+
+---
+
+**Demonstration Note**
+
+Use fictional invoice data only. Show actual application results during recording. Do not claim successful live extraction, validation, or approval for a scenario unless you have personally demonstrated it.
